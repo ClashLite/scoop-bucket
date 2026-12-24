@@ -49,9 +49,12 @@ jobs:
         shell: pwsh
         run: |
           $env:SCOOP = Join-Path $env:RUNNER_TEMP "scoop"
-          $root = Join-Path $env:SCOOP "apps/scoop/current"
-          git clone -q --depth 1 https://github.com/ScoopInstaller/Scoop.git $root
-          $scoop = Join-Path $root "bin/scoop.ps1"
+          $installer = Join-Path $env:RUNNER_TEMP "install-scoop.ps1"
+          Invoke-WebRequest https://get.scoop.sh -OutFile $installer
+          pwsh -NoProfile -File $installer -RunAsAdmin -ScoopDir $env:SCOOP
+          if ($LASTEXITCODE) { throw "Scoop setup failed" }
+          $env:PATH = "$env:SCOOP/shims;$env:PATH"
+          $scoop = "$env:SCOOP/shims/scoop.cmd"
           & $scoop bucket add clashlite https://github.com/ClashLite/scoop-bucket
           if ($LASTEXITCODE) { throw "Bucket registration failed" }
           Copy-Item bucket/clashlite.json "$env:SCOOP/buckets/clashlite/bucket/clashlite.json" -Force
