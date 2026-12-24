@@ -1,0 +1,87 @@
+name: Stable release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "23 */6 * * *"
+
+permissions:
+  contents: read
+concurrency:
+  group: stable
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.generate.outputs.changed }}
+      digest: ${{ steps.generate.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: generate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/ClashLite/Clash-Lite/releases/latest | python3 scripts/update.py
+          echo "digest=$(sha256sum bucket/clashlite.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          if ! git diff --quiet -- bucket/clashlite.json; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+
+  test:
+    needs: prepare
+    if: github.event_name != 'schedule' || needs.prepare.outputs.changed == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Generate and verify candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/ClashLite/Clash-Lite/releases/latest | python scripts/update.py
+          echo "${{ needs.prepare.outputs.digest }}  bucket/clashlite.json" | sha256sum -c -
+      - name: Install, check and uninstall both ZIP packages
+        shell: pwsh
+        run: |
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP "scoop"
+          $root = Join-Path $env:SCOOP "apps/scoop/current"
+          git clone -q --depth 1 https://github.com/ScoopInstaller/Scoop.git $root
+          $scoop = Join-Path $root "bin/scoop.ps1"
+          foreach ($arch in "64bit","arm64") {
+            & $scoop install --arch $arch "$pwd/bucket/clashlite.json"
+            if ($LASTEXITCODE) { throw "Scoop install failed" }
+            $app = Join-Path $env:SCOOP "apps/clashlite/current"
+            foreach ($file in "clashlite.exe","concord.exe","Country.mmdb","GeoSite.dat") {
+              if (!(Test-Path "$app/$file")) { throw "Missing $file" }
+            }
+            $bytes = [IO.File]::ReadAllBytes("$app/clashlite.exe")
+            $machine = [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes,60)+4)
+            if ($machine -ne @{"64bit"=0x8664;arm64=0xaa64}[$arch]) { throw "Wrong architecture" }
+            & $scoop uninstall clashlite
+            if ($LASTEXITCODE -or (Test-Path $app)) { throw "Scoop uninstall failed" }
+          }
+
+  publish:
+    needs: [prepare, test]
+    if: needs.prepare.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish only the tested manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/ClashLite/Clash-Lite/releases/latest | python3 scripts/update.py
+          echo "${{ needs.prepare.outputs.digest }}  bucket/clashlite.json" | sha256sum -c -
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- bucket/clashlite.json
+          git commit -m 'Update Clash Lite stable package'
+          git push origin HEAD:main
