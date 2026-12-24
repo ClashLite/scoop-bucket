@@ -19,7 +19,7 @@ jobs:
       changed: ${{ steps.generate.outputs.changed }}
       digest: ${{ steps.generate.outputs.digest }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - id: generate
@@ -35,7 +35,7 @@ jobs:
     if: github.event_name != 'schedule' || needs.prepare.outputs.changed == 'true'
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Generate and verify candidate
@@ -52,8 +52,11 @@ jobs:
           $root = Join-Path $env:SCOOP "apps/scoop/current"
           git clone -q --depth 1 https://github.com/ScoopInstaller/Scoop.git $root
           $scoop = Join-Path $root "bin/scoop.ps1"
+          & $scoop bucket add clashlite https://github.com/ClashLite/scoop-bucket
+          if ($LASTEXITCODE) { throw "Bucket registration failed" }
+          Copy-Item bucket/clashlite.json "$env:SCOOP/buckets/clashlite/bucket/clashlite.json" -Force
           foreach ($arch in "64bit","arm64") {
-            & $scoop install --arch $arch "$pwd/bucket/clashlite.json"
+            & $scoop install --arch $arch clashlite/clashlite
             if ($LASTEXITCODE) { throw "Scoop install failed" }
             $app = Join-Path $env:SCOOP "apps/clashlite/current"
             foreach ($file in "clashlite.exe","concord.exe","Country.mmdb","GeoSite.dat") {
@@ -73,7 +76,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Publish only the tested manifest
         env:
           GH_TOKEN: ${{ github.token }}
