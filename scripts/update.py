@@ -4,10 +4,18 @@ import re
 import sys
 from pathlib import Path
 
-release = json.load(sys.stdin.buffer)
+# Latest can point to an RC with prerelease=false. gh --slurp returns pages.
+stable = {
+    tuple(map(int, item["tag_name"][1:].split("."))): item
+    for page in json.load(sys.stdin.buffer)
+    for item in page
+    if not item["draft"] and not item["prerelease"]
+    and re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", item["tag_name"])
+}
+if not stable:
+    raise SystemExit("No published stable vX.Y.Z release found")
+release = stable[max(stable)]
 tag = release["tag_name"]
-if release["draft"] or release["prerelease"] or not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
-    raise SystemExit("Expected a stable vX.Y.Z release")
 version = tag[1:]
 base = f"https://github.com/ClashLite/Clash-Lite/releases/download/{tag}"
 assets = {a["name"]: a for a in release["assets"]}

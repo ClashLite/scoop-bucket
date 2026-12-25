@@ -26,7 +26,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/ClashLite/Clash-Lite/releases/latest | python3 scripts/update.py
+          gh api --paginate --slurp repos/ClashLite/Clash-Lite/releases?per_page=100 | python3 scripts/update.py
           echo "digest=$(sha256sum bucket/clashlite.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           if ! git diff --quiet -- bucket/clashlite.json; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
 
@@ -43,7 +43,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/ClashLite/Clash-Lite/releases/latest | python scripts/update.py
+          gh api --paginate --slurp repos/ClashLite/Clash-Lite/releases?per_page=100 | python scripts/update.py
           echo "${{ needs.prepare.outputs.digest }}  bucket/clashlite.json" | sha256sum -c -
       - name: Install, check and uninstall both ZIP packages
         shell: pwsh
@@ -84,7 +84,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/ClashLite/Clash-Lite/releases/latest | python3 scripts/update.py
+          gh api --paginate --slurp repos/ClashLite/Clash-Lite/releases?per_page=100 | python3 scripts/update.py
           echo "${{ needs.prepare.outputs.digest }}  bucket/clashlite.json" | sha256sum -c -
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
