@@ -1,19 +1,19 @@
 {
-    "version": "0.6.2",
+    "version": "0.6.3",
     "description": "Lightweight desktop proxy client powered by Concord",
     "homepage": "https://github.com/ClashLite/Clash-Lite",
     "license": {
         "identifier": "PolyForm-Noncommercial-1.0.0",
-        "url": "https://github.com/ClashLite/Clash-Lite/blob/v0.6.2/LICENSE"
+        "url": "https://github.com/ClashLite/Clash-Lite/blob/v0.6.3/LICENSE"
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/ClashLite/Clash-Lite/releases/download/v0.6.2/ClashLite-0.6.2-windows-x64.zip",
-            "hash": "cb603c3573e7575da7e809529f5dd3f298ca85dd40d5ca1535a92f3e9f44e034"
+            "url": "https://github.com/ClashLite/Clash-Lite/releases/download/v0.6.3/ClashLite-0.6.3-windows-x64.zip",
+            "hash": "95bc166fcd6280dafbc91f4e3eee32084d997dbabfe2d842a57c549544b8f321"
         },
         "arm64": {
-            "url": "https://github.com/ClashLite/Clash-Lite/releases/download/v0.6.2/ClashLite-0.6.2-windows-arm64.zip",
-            "hash": "51ea9521e9b85cd1a5acc1aebed9de2be33fe70b955de29ab5ba0d6c944cc93c"
+            "url": "https://github.com/ClashLite/Clash-Lite/releases/download/v0.6.3/ClashLite-0.6.3-windows-arm64.zip",
+            "hash": "1722a5cd52f2b1cd2df6cfc310da7f0383777951b58d4ef216555671adc3bdbc"
         }
     },
     "bin": "clashlite.exe",
