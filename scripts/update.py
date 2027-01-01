@@ -5,15 +5,17 @@ import sys
 from pathlib import Path
 
 # Latest can point to an RC with prerelease=false. gh --slurp returns pages.
-stable = {
-    tuple(map(int, item["tag_name"][1:].split("."))): item
-    for page in json.load(sys.stdin.buffer)
-    for item in page
-    if not item["draft"] and not item["prerelease"]
-    and re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", item["tag_name"])
-}
+stable = {}
+for page in json.load(sys.stdin.buffer):
+    for item in page:
+        match = re.fullmatch(r"v([0-9]+)\.([0-9]+)\.([0-9]+)(-fix)?", item["tag_name"])
+        if not match or item["draft"] or item["prerelease"]:
+            continue
+        # A stable fix follows the same numeric version and precedes the next patch.
+        major, minor, patch, fix = match.groups()
+        stable[(int(major), int(minor), int(patch), bool(fix))] = item
 if not stable:
-    raise SystemExit("No published stable vX.Y.Z release found")
+    raise SystemExit("No published stable vX.Y.Z or vX.Y.Z-fix release found")
 release = stable[max(stable)]
 tag = release["tag_name"]
 version = tag[1:]
